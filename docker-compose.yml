@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-User}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-UserDev}
+      POSTGRES_DB: ${POSTGRES_DB:-robin}
+    volumes:
+      # Volumen nombrado y portable: en un clon nuevo del repo arranca vacío y las migraciones
+      # de la API lo dejan listo solo. Si necesitas apuntar a datos ya existentes en tu propia
+      # máquina, hazlo en docker-compose.override.yml (no versionado, ver .gitignore).
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-User} -d ${POSTGRES_DB:-robin}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./Backend/ProyectoDian
+      dockerfile: ProyectoDian.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-robin};Username=${POSTGRES_USER:-User};Password=${POSTGRES_PASSWORD:-UserDev}
+    volumes:
+      # Misma carpeta que ya usa la API corriendo localmente: conserva los archivos ya subidos.
+      - ./Backend/ProyectoDian/ProyectoDian.Api/App_Data/documentos:/app/App_Data/documentos
+    ports:
+      - "5235:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./frontEnd
+    ports:
+      - "5174:80"
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:

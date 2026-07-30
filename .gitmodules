@@ -1,0 +1,6 @@
+[submodule "Backend/ProyectoDian"]
+	path = Backend/ProyectoDian
+	url = https://github.com/juanca2805/ProyectoDian.git
+[submodule "frontEnd"]
+	path = frontEnd
+	url = https://github.com/juanca2805/ProyectoDianFront.git

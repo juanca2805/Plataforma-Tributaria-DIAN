@@ -1,0 +1,5 @@
+docker-compose.override.yml
+.env
+
+# Archivo de prueba suelto, no es parte del proyecto.
+Prueba1.pdf
