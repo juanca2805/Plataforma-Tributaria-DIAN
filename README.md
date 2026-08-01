@@ -44,6 +44,19 @@ Para reconstruir tras cambiar código:
 docker compose up -d --build
 ```
 
+## Motor de IA (análisis de documentos)
+
+El análisis automático de documentos usa la API de Anthropic (Claude). Necesitas tu propia clave:
+
+```bash
+# En la raíz del repo, crea un .env (no se sube a git) con:
+echo "ANTHROPIC_API_KEY=sk-ant-..." >> .env
+```
+
+Sin esta clave, la aplicación funciona igual, pero al intentar analizar un documento la API
+responde con un error explicando que falta configurarla — el resto de la plataforma no se ve
+afectado.
+
 ## Personalizar tu entorno local
 
 `docker-compose.yml` es la configuración compartida (no la edites para tu caso particular).

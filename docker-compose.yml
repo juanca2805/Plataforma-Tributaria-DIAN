@@ -25,6 +25,9 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-robin};Username=${POSTGRES_USER:-User};Password=${POSTGRES_PASSWORD:-UserDev}
+      # Clave real en .env (no versionado, ver .gitignore) o exportada en tu shell antes de
+      # `docker compose up`. Sin ella el motor de IA responde con un error claro al analizar.
+      Anthropic__ApiKey: ${ANTHROPIC_API_KEY:-}
     volumes:
       # Misma carpeta que ya usa la API corriendo localmente: conserva los archivos ya subidos.
       - ./Backend/ProyectoDian/ProyectoDian.Api/App_Data/documentos:/app/App_Data/documentos

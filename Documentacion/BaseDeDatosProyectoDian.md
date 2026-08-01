@@ -622,6 +622,92 @@ created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 
 CREATE INDEX idx_reportes_declaracion ON reportes(declaracion_id);
 
+\-- Catálogo de conceptos tributarios (equivalentes a los conceptos de Información Exógena de la
+\-- DIAN), con el renglón del Formulario 210 al que normalmente corresponden. RenglonDefault queda
+\-- en NULL cuando el mismo concepto puede ir a distintos renglones según el tipo de renta del
+\-- contribuyente (se decide por hallazgo, no aquí).
+
+CREATE TABLE conceptos_tributarios (
+
+id BIGSERIAL PRIMARY KEY,
+
+codigo VARCHAR(50) NOT NULL UNIQUE,
+
+nombre VARCHAR(200) NOT NULL,
+
+categoria categoria_concepto NOT NULL,
+
+renglon_default VARCHAR(10),
+
+activo BOOLEAN NOT NULL DEFAULT TRUE,
+
+created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+
+);
+
+\-- Un dato tributario puntual extraído por IA de un documento (ingreso, retención, saldo
+\-- patrimonial, etc.), análogo a una fila del reporte de Información Exógena de la DIAN: quién
+\-- reportó, qué concepto, cuánto, y a qué renglón del Formulario 210 se sugiere llevarlo.
+\-- incluir_en_declaracion permite al contador excluir un hallazgo duplicado o mal clasificado sin
+\-- borrar el registro (queda como evidencia de lo que la IA extrajo originalmente).
+
+CREATE TABLE documento_hallazgos (
+
+id BIGSERIAL PRIMARY KEY,
+
+analisis_ia_id BIGINT NOT NULL REFERENCES documentos_analisis_ia(id) ON DELETE CASCADE,
+
+concepto_tributario_id BIGINT REFERENCES conceptos_tributarios(id),
+
+entidad_reportante_nit VARCHAR(20),
+
+entidad_reportante_nombre VARCHAR(200),
+
+detalle TEXT NOT NULL,
+
+valor NUMERIC(18,2) NOT NULL,
+
+renglon_sugerido VARCHAR(10),
+
+informacion_adicional TEXT, -- texto libre: número de cuenta, placa, matrícula, CUDS, etc.
+
+incluir_en_declaracion BOOLEAN NOT NULL DEFAULT TRUE,
+
+created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+
+);
+
+CREATE INDEX idx_hallazgo_analisis ON documento_hallazgos(analisis_ia_id);
+
+CREATE INDEX idx_hallazgo_concepto ON documento_hallazgos(concepto_tributario_id);
+
+\-- Valor calculado para un renglón específico del Formulario 210, dentro de una versión de
+\-- analisis_tributarios (una fila por renglón con valor distinto de cero). origen_detalle guarda,
+\-- a modo de auditoría, los IDs de los documento_hallazgos que se sumaron para llegar a este valor
+\-- en el momento del cálculo.
+
+CREATE TABLE analisis_tributario_renglones (
+
+id BIGSERIAL PRIMARY KEY,
+
+analisis_tributario_id BIGINT NOT NULL REFERENCES analisis_tributarios(id) ON DELETE CASCADE,
+
+renglon VARCHAR(10) NOT NULL,
+
+valor NUMERIC(18,2) NOT NULL DEFAULT 0,
+
+origen origen_valor NOT NULL DEFAULT 'IA', -- IA, MANUAL
+
+origen_detalle JSONB,
+
+created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+CONSTRAINT uq_analisis_renglon UNIQUE (analisis_tributario_id, renglon)
+
+);
+
+CREATE INDEX idx_renglon_analisis ON analisis_tributario_renglones(analisis_tributario_id);
+
 \-- =====================================================================
 
 \-- 7. NOTIFICACIONES
